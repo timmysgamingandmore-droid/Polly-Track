@@ -1,0 +1,200 @@
+<html><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    #fs-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+
+    #gameFrame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000;
+    }
+
+    /* --- Button: keep size/position/animations, only opacity + tooltip additions --- */
+    #fs-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+
+      /* CHANGED: a bit more opaque */
+      background: rgba(36, 214, 0, 0.52);          /* #24D600 @ 52% */
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+
+      display: grid;
+      place-items: center;
+
+      opacity: 0.97;
+      transition: transform .12s ease, opacity .12s ease, background .12s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+
+      outline: 1px solid rgba(36, 214, 0, 0.55);
+    }
+    #fs-btn:hover {
+      transform: scale(1.05);
+      opacity: 1;
+      /* CHANGED: a bit more opaque on hover */
+      background: rgba(36, 214, 0, 0.64);
+    }
+    #fs-btn:active { transform: scale(0.98); }
+
+    #fs-btn:focus {
+      outline: 2px solid rgba(36, 214, 0, 0.85);
+      outline-offset: 2px;
+    }
+
+    #fs-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      fill: none;
+      stroke: rgba(0,0,0,0.92);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.95;
+    }
+
+    /* --- NEW: hover tooltip --- */
+    #fs-tip {
+      position: absolute;
+      right: 52px;   /* sits left of the button */
+      bottom: 12px;  /* aligns vertically with button */
+      padding: 6px 10px;
+      border-radius: 10px;
+
+      background: rgba(36, 214, 0, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+
+      color: rgba(0,0,0,0.92);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1;
+
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+      outline: 1px solid rgba(36, 214, 0, 0.55);
+
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .12s ease, transform .12s ease;
+      pointer-events: none; /* never blocks clicks */
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    /* show tooltip only while hovering the button */
+    #fs-btn:hover + #fs-tip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+<style>undefined</style><link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="use-credentials"><link rel="preconnect" href="https://fonts.gstatic.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@200;300;400;500;600;700;800;900&amp;display=swa"></head>
+
+<body>
+  <div id="fs-root">
+    <iframe id="gameFrame" src="https://script.google.com/macros/s/AKfycbzOmulSCFb0CwkaIrhIBdqglMVAfxQppFmVZmp2cp8-eHLj0j_LjbQtEhNyTClffFte/exec" allow="fullscreen; autoplay; gamepad" allowfullscreen="" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+    <button id="fs-btn" type="button" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false">
+      <!-- fullscreen "corners" icon -->
+      <svg id="icon-expand" viewBox="0 0 24 24" aria-hidden="true" style="display: block;">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+        <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+        <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+      </svg>
+
+      <!-- Poki-style minimize (4 inward corners) -->
+      <svg id="icon-exit" viewBox="0 0 24 24" aria-hidden="true" style="display:none;">
+        <path d="M9 3v6H3"></path>
+        <path d="M15 3v6h6"></path>
+        <path d="M9 21v-6H3"></path>
+        <path d="M15 21v-6h6"></path>
+      </svg>
+    </button>
+
+    <!-- NEW: tooltip label (text set by syncUI) -->
+    <div id="fs-tip">Fullscreen</div>
+  </div>
+
+  <script>
+    const fsRoot = document.getElementById('fs-root');
+    const btn = document.getElementById('fs-btn');
+    const iconExpand = document.getElementById('icon-expand');
+    const iconExit = document.getElementById('icon-exit');
+    const tip = document.getElementById('fs-tip');
+
+    function fsElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+    function isFullscreen() {
+      return !!fsElement();
+    }
+
+    async function enterFullscreen() {
+      try {
+        if (fsRoot.requestFullscreen) {
+          await fsRoot.requestFullscreen({ navigationUI: "hide" });
+        } else if (fsRoot.webkitRequestFullscreen) {
+          fsRoot.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    async function exitFullscreen() {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (e) {}
+    }
+
+    function syncUI() {
+      const on = isFullscreen();
+      iconExpand.style.display = on ? "none" : "block";
+      iconExit.style.display = on ? "block" : "none";
+
+      btn.title = on ? "Minimize" : "Fullscreen";
+      btn.setAttribute("aria-label", on ? "Minimize" : "Fullscreen");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+
+      /* NEW: tooltip text matches state */
+      tip.textContent = on ? "Minimize" : "Fullscreen";
+    }
+
+    btn.addEventListener('click', () => {
+      if (isFullscreen()) exitFullscreen();
+      else enterFullscreen();
+    });
+
+    document.addEventListener('fullscreenchange', syncUI);
+    document.addEventListener('webkitfullscreenchange', syncUI);
+    syncUI();
+  </script>
+
+
+</body></html>
